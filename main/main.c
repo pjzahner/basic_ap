@@ -3,11 +3,13 @@
 #include "string.h"
 #include "esp_log.h"
 #include "esp_http_server.h"
+#include "driver/gpio.h"
 
 #define ESP_WIFI_SSID "<pjz_esp_test>"
 #define ESP_WIFI_PASS "bababooie"
 #define ESP_WIFI_CHANNEL 1
 #define MAX_STA_CONN 2
+#define OUTPUT_LED 3
 
 static const char* TAG = "main"; // Used for logging
 
@@ -73,6 +75,14 @@ static const httpd_uri_t hello_world_uri= {
     .handler   = hello_get_handler, // The function which process the request
     .user_ctx  = NULL               // Additional user data for context
 };
+
+ static void configure_led(void)
+ {
+     ESP_LOGI(TAG, "LED Configured!\n");
+     gpio_reset_pin(OUTPUT_LED);
+     /* Set the GPIO as push/pull output */
+     gpio_set_direction(OUTPUT_LED, GPIO_MODE_OUTPUT);
+ }
 
 void app_main(void)
 {
