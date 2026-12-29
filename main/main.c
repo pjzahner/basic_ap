@@ -2,6 +2,7 @@
 #include "esp_wifi.h"
 #include "string.h"
 #include "esp_log.h"
+#include "esp_http_server.h"
 
 #define ESP_WIFI_SSID "<pjz_esp_test>"
 #define ESP_WIFI_PASS "bababooie"
@@ -36,18 +37,47 @@ void wifi_init_soft_ap()
             .pmf_cfg = {
                 .required = true,
             },
-    },
-};
+        },
+    };
 
-esp_wifi_set_mode(WIFI_MODE_AP);
-esp_wifi_set_config(WIFI_IF_AP, &wifi_config);
-esp_wifi_start();
+    esp_wifi_set_mode(WIFI_MODE_AP);
+    esp_wifi_set_config(WIFI_IF_AP, &wifi_config);
+    esp_wifi_start();
 
-ESP_LOGI(TAG, "wifi_init_softap finished. SSID:%s password:%s channel:%d", ESP_WIFI_SSID, ESP_WIFI_PASS, ESP_WIFI_CHANNEL);
+    ESP_LOGI(TAG, "wifi_init_softap finished. SSID:%s password:%s channel:%d", ESP_WIFI_SSID, ESP_WIFI_PASS, ESP_WIFI_CHANNEL);
+}
+
+httpd_handle_t start_webserver(void) {
+    httpd_handle_t server = NULL;
+    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+
+    if (httpd_start(&server, &config) == ESP_OK){
+        ESP_LOGI(TAG, "Server started successfully. Rgestering URI handlers");
+        return server;
+    }
+    ESP_LOGI(TAG, "Server start failed");
+    return NULL;
+}
+
+static esp_err_t hello_get_handler(httpd_req_t *req)
+{
+    const char* resp_str = "<h1>Hello World</h1>";
+    httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
 
 }
+
+static const httpd_uri_t hello_world_uri= {
+    .uri       = "/",               // the address at which the resource can be found
+    .method    = HTTP_GET,          // The HTTP method (HTTP_GET, HTTP_POST, ...)
+    .handler   = hello_get_handler, // The function which process the request
+    .user_ctx  = NULL               // Additional user data for context
+};
 
 void app_main(void)
 {
     wifi_init_soft_ap();
+    httpd_handle_t server = start_webserver();
+    if(server) ESP_LOGI(TAG, "Server running");
+    httpd_register_uri_handler(server, &hello_world_uri);
 }
