@@ -76,18 +76,63 @@ static const httpd_uri_t hello_world_uri= {
     .user_ctx  = NULL               // Additional user data for context
 };
 
+static void led_control(int state)
+{
+    gpio_set_level(OUTPUT_LED, state ? 1 : 0);
+}
+
+static esp_err_t led_on_handler(httpd_req_t *req)
+{
+    led_control(1);
+
+    const char* resp_str = "{\"led\": \"on\"}";
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
+}
+static const httpd_uri_t led_on_uri = {
+    .uri       = "/led/on",
+    .method    = HTTP_GET,
+    .handler   = led_on_handler,
+    .user_ctx  = NULL
+};
+
+static esp_err_t led_off_handler(httpd_req_t *req)
+{
+    led_control(0);
+
+    const char* resp_str = "{\"led\": \"off\"}";
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
+}
+static const httpd_uri_t led_off_uri = {
+    .uri       = "/led/off",
+    .method    = HTTP_GET,
+    .handler   = led_off_handler,
+    .user_ctx  = NULL
+};
+
+
+
+
+
  static void configure_led(void)
  {
      ESP_LOGI(TAG, "LED Configured!\n");
      gpio_reset_pin(OUTPUT_LED);
      /* Set the GPIO as push/pull output */
      gpio_set_direction(OUTPUT_LED, GPIO_MODE_OUTPUT);
+     gpio_set_level(OUTPUT_LED, 0);
  }
 
 void app_main(void)
 {
     wifi_init_soft_ap();
+    configure_led();
     httpd_handle_t server = start_webserver();
     if(server) ESP_LOGI(TAG, "Server running");
     httpd_register_uri_handler(server, &hello_world_uri);
+    httpd_register_uri_handler(server, &led_on_uri);
+    httpd_register_uri_handler(server, &led_off_uri);
 }
