@@ -30,5 +30,5 @@
     "--compile-commands-dir=d:\\Patrick\\Documents\\github\\template_project\\build"
   ],
   "idf.flashType": "UART",
-  "idf.port": "COM10"
+  "idf.port": "COM5"
 }
