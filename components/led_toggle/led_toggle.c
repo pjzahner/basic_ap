@@ -13,11 +13,13 @@ esp_err_t led_config(led_gpio_t * led_gpio){
     return gpio_config(&io_conf);
 }
 
-esp_err_t led_drive(led_gpio_t * led_gpio){
-    return gpio_set_level(led_gpio->gpio_nr, led_gpio->status); // turns led on
+esp_err_t led_drive(led_gpio_t * led_gpio, bool state){
+    led_gpio->status = state;
+    return gpio_set_level(led_gpio->gpio_nr, state); 
 }
 
 esp_err_t led_toggle(led_gpio_t * led_gpio){
-    //TBD
+    led_gpio->status = !led_gpio->status;
+    led_drive(led_gpio, led_gpio->status);
     return 0;
 }

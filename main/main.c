@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "led_toggle.h"
 #include "esp_wifi.h"
 #include "string.h"
 #include "esp_log.h"
@@ -12,6 +13,8 @@
 #define OUTPUT_LED 3
 
 static const char* TAG = "main"; // Used for logging
+
+led_gpio_t my_led = {.gpio_nr = OUTPUT_LED, .status = 0};
 
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data){
     printf("Event nr: %ld!\n", event_id);
@@ -83,7 +86,7 @@ static void led_control(int state)
 
 static esp_err_t led_on_handler(httpd_req_t *req)
 {
-    led_control(1);
+    led_drive(&my_led, true);
 
     const char* resp_str = "{\"led\": \"on\"}";
     httpd_resp_set_type(req, "application/json");
@@ -99,7 +102,7 @@ static const httpd_uri_t led_on_uri = {
 
 static esp_err_t led_off_handler(httpd_req_t *req)
 {
-    led_control(0);
+    led_drive(&my_led, false);
 
     const char* resp_str = "{\"led\": \"off\"}";
     httpd_resp_set_type(req, "application/json");
@@ -113,26 +116,40 @@ static const httpd_uri_t led_off_uri = {
     .user_ctx  = NULL
 };
 
+static esp_err_t led_toggle_handler(httpd_req_t *req)
+{
+    led_toggle(&my_led);
 
+    const char* resp_str = "{\"led\": \"toggled\"}";
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+    return ESP_OK;
+}
+static const httpd_uri_t led_toggle_uri = {
+    .uri       = "/led/toggle",
+    .method    = HTTP_GET,
+    .handler   = led_toggle_handler,
+    .user_ctx  = NULL
+};
 
-
-
- static void configure_led(void)
- {
-     ESP_LOGI(TAG, "LED Configured!\n");
-     gpio_reset_pin(OUTPUT_LED);
-     /* Set the GPIO as push/pull output */
-     gpio_set_direction(OUTPUT_LED, GPIO_MODE_OUTPUT);
-     gpio_set_level(OUTPUT_LED, 0);
- }
+//  static void configure_led(void)
+//  {
+//      ESP_LOGI(TAG, "LED Configured!\n");
+//      gpio_reset_pin(OUTPUT_LED);
+//      /* Set the GPIO as push/pull output */
+//      gpio_set_direction(OUTPUT_LED, GPIO_MODE_OUTPUT);
+//      gpio_set_level(OUTPUT_LED, 0);
+//  }
 
 void app_main(void)
 {
     wifi_init_soft_ap();
-    configure_led();
+    led_config(&my_led);
+    led_drive(&my_led, false);
     httpd_handle_t server = start_webserver();
     if(server) ESP_LOGI(TAG, "Server running");
     httpd_register_uri_handler(server, &hello_world_uri);
     httpd_register_uri_handler(server, &led_on_uri);
     httpd_register_uri_handler(server, &led_off_uri);
+    httpd_register_uri_handler(server, &led_toggle_uri);
 }

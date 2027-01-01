@@ -6,5 +6,5 @@ typedef struct {
 }led_gpio_t;
 
 esp_err_t led_config(led_gpio_t * led_gpio);
-esp_err_t led_drive(led_gpio_t * led_gpio);
+esp_err_t led_drive(led_gpio_t * led_gpio, bool state);
 esp_err_t led_toggle(led_gpio_t * led_gpio);
